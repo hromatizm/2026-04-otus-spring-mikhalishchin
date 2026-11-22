@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
-import ru.otus.hw.exceptions.EntityNotFoundException;
 import ru.otus.hw.models.Book;
 import ru.otus.hw.models.Comment;
 import ru.otus.hw.repositories.CommentRepository;
@@ -71,7 +70,7 @@ class CommentRepositoryTest {
                     ))
                     .toList();
 
-            var actual = commentRepository.findByBookId(bookId);
+            var actual = commentRepository.findAllByBookId(bookId);
 
             assertThat(actual)
                     .as("Комментарии книги с id = %d", bookId)
@@ -87,7 +86,7 @@ class CommentRepositoryTest {
     @DisplayName("должен возвращать пустой список для несуществующей книги")
     @Test
     void shouldReturnEmptyListForBookWithoutComments() {
-        var comments = commentRepository.findByBookId(NON_EXISTING_ID);
+        var comments = commentRepository.findAllByBookId(NON_EXISTING_ID);
 
         assertThat(comments).isEmpty();
     }

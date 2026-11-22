@@ -25,7 +25,7 @@ public class GenreCommands {
     }
 
     @ShellMethod(value = "Find genres by ids", key = "agids")
-    public String findAllByIds(Set<Long> ids) {
+    public String findAllByIds(Set<String> ids) {
         return genreService.findAllByIds(ids).stream()
                 .map(genreConverter::genreToString)
                 .collect(Collectors.joining("," + System.lineSeparator()));

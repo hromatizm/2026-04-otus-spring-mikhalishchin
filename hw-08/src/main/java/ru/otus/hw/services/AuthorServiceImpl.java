@@ -15,14 +15,12 @@ public class AuthorServiceImpl implements AuthorService {
     private final AuthorRepository authorRepository;
 
     @Override
-    @Transactional(readOnly = true)
     public List<Author> findAll() {
         return authorRepository.findAll();
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Optional<Author> findById(long id) {
+    public Optional<Author> findById(String id) {
         return authorRepository.findById(id);
     }
 }

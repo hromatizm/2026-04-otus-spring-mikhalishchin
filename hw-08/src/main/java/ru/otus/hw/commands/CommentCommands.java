@@ -18,40 +18,40 @@ public class CommentCommands {
     private final CommentConverter commentConverter;
 
     @ShellMethod(value = "Find comment by id", key = "ccid")
-    public String findCommentById(long id) {
+    public String findCommentById(String id) {
         return commentService.findById(id)
                 .map(commentConverter::commentToString)
-                .orElse("Comment with id %d not found".formatted(id));
+                .orElse("Comment with id %s not found".formatted(id));
     }
 
     @ShellMethod(value = "Find comments by bookId", key = "cbid")
-    public String findCommentsByBookId(long bookId) {
+    public String findCommentsByBookId(String bookId) {
         var comments = commentService.findByBookId(bookId)
                 .stream()
                 .map(commentConverter::commentToString)
                 .collect(Collectors.joining("\n"));
         return comments.isEmpty() ?
-                "Comments not found for book with id %d".formatted(bookId) :
+                "Comments not found for book with id %s".formatted(bookId) :
                 comments;
     }
 
     // cins 1 "new comment"
     @ShellMethod(value = "Insert comment", key = "cins")
-    public String insertComment(long bookId, String text) {
+    public String insertComment(String bookId, String text) {
         var savedComment = commentService.insert(bookId, text);
         return commentConverter.commentToString(savedComment);
     }
 
     // cupd 4 "edited comment"
     @ShellMethod(value = "Update comment", key = "cupd")
-    public String updateComment(long id, String text) {
+    public String updateComment(String id, String text) {
         var savedComment = commentService.update(id, text);
         return commentConverter.commentToString(savedComment);
     }
 
     // cdel 4
     @ShellMethod(value = "Delete comment by id", key = "cdel")
-    public void deleteComment(long id) {
+    public void deleteComment(String id) {
         commentService.deleteById(id);
     }
 }

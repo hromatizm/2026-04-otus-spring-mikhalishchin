@@ -8,5 +8,5 @@ import java.util.Set;
 public interface GenreService {
     List<Genre> findAll();
 
-    List<Genre> findAllByIds(Set<Long> ids);
+    List<Genre> findAllByIds(Set<String> ids);
 }

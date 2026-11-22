@@ -1,16 +1,16 @@
 package ru.otus.hw;
 
-import org.h2.tools.Console;
+import io.mongock.runner.springboot.EnableMongock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 
-import java.sql.SQLException;
-
+@EnableMongock
+@EnableMongoRepositories(basePackages = "ru.otus.hw.repositories")
 @SpringBootApplication
 public class Application {
 
-	public static void main(String[] args) throws SQLException {
-		Console.main(args);
-		SpringApplication.run(Application.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(Application.class, args);
+    }
 }

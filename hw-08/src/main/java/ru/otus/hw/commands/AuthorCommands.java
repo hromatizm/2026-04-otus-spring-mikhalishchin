@@ -25,7 +25,7 @@ public class AuthorCommands {
     }
 
     @ShellMethod(value = "Find author by id", key = "a")
-    public String findAuthorById(long id) {
+    public String findAuthorById(String id) {
         var author = authorService.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Author with id " + id + " not found"));
         return authorConverter.authorToString(author);
