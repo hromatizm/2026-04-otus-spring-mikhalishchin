@@ -45,6 +45,9 @@ public class BookServiceImpl implements BookService {
     @Override
     @Transactional
     public Book update(long id, String title, long authorId, Set<Long> genresIds) {
+        bookRepository.findById(id).orElseThrow(() ->
+                new EntityNotFoundException("Book with id %d not found".formatted(id))
+        );
         return save(id, title, authorId, genresIds);
     }
 
@@ -58,9 +61,6 @@ public class BookServiceImpl implements BookService {
         if (isEmpty(genresIds)) {
             throw new IllegalArgumentException("Genres ids must not be null");
         }
-        bookRepository.findById(id).orElseThrow(() ->
-                new EntityNotFoundException("Book with id %d not found".formatted(id))
-        );
         var author = authorRepository.findById(authorId).orElseThrow(() ->
                 new EntityNotFoundException("Author with id %d not found".formatted(authorId))
         );
@@ -68,7 +68,6 @@ public class BookServiceImpl implements BookService {
         if (isEmpty(genres) || genresIds.size() != genres.size()) {
             throw new EntityNotFoundException("One or all genres with ids %s not found".formatted(genresIds));
         }
-
         var book = new Book(id, title, author, genres);
         return bookRepository.save(book);
     }
