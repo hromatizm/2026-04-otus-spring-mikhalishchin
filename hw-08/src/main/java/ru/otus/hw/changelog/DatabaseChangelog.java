@@ -18,25 +18,39 @@ public class DatabaseChangelog {
     private final Logger logger = LoggerFactory.getLogger(DatabaseChangelog.class);
 
     private final Author author1 = new Author("1", "Author_1");
+
     private final Author author2 = new Author("2", "Author_2");
+
     private final Author author3 = new Author("3", "Author_3");
 
     private final Genre genre1 = new Genre("1", "Genre_1");
+
     private final Genre genre2 = new Genre("2", "Genre_2");
+
     private final Genre genre3 = new Genre("3", "Genre_3");
+
     private final Genre genre4 = new Genre("4", "Genre_4");
+
     private final Genre genre5 = new Genre("5", "Genre_5");
+
     private final Genre genre6 = new Genre("6", "Genre_6");
 
     private final Book book1 = new Book("1", "BookTitle_1", author1, List.of(genre1, genre2));
+
     private final Book book2 = new Book("2", "BookTitle_2", author2, List.of(genre3, genre4));
+
     private final Book book3 = new Book("3", "BookTitle_3", author3, List.of(genre5, genre6));
 
     private final Comment comment1 = new Comment("1", "Comment_1_1", book1.getId());
+
     private final Comment comment2 = new Comment("2", "Comment_1_2", book2.getId());
+
     private final Comment comment3 = new Comment("3", "Comment_2_2", book2.getId());
+
     private final Comment comment4 = new Comment("4", "Comment_1_3", book3.getId());
+
     private final Comment comment5 = new Comment("5", "Comment_2_3", book3.getId());
+
     private final Comment comment6 = new Comment("6", "Comment_3_3", book3.getId());
 
     @ChangeSet(order = "002", id = "insertAuthors", author = "dev", runAlways = true)
