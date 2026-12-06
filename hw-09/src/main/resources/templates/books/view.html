@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${book.title}">Книга</title>
+    <link rel="stylesheet" href="../../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav th:replace="~{fragments/navigation :: navigation}"></nav>
+
+<h1 th:text="${book.title}">Название</h1>
+
+<p>Автор: <span th:text="${book.author.fullName}">Автор</span></p>
+<p>Жанры:
+    <span th:each="genre, stat : ${book.genres}"
+          th:text="${genre.name + (!stat.last ? ', ' : '')}">Жанр</span>
+</p>
+
+<h2>Комментарии</h2>
+
+<ul th:if="${!comments.isEmpty()}">
+    <li th:each="comment : ${comments}" th:text="${comment.text}">Текст</li>
+</ul>
+<p th:if="${comments.isEmpty()}">Комментариев пока нет.</p>
+
+<p>
+    <a class="btn" th:href="@{/books/{id}/edit(id=${book.id})}">Изменить</a>
+    <a class="btn" th:href="@{/books}">К списку</a>
+</p>
+
+</body>
+</html>

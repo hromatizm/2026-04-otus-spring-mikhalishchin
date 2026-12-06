@@ -7,8 +7,5 @@ spring:
   sql:
     init:
       mode: always
-      data-locations: data.sql
-      schema-locations: schema.sql
-  shell:
-    interactive:
-      enabled: false
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql

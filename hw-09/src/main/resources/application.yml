@@ -10,11 +10,8 @@ spring:
   sql:
     init:
       mode: always
-      data-locations: data.sql
-      schema-locations: schema.sql
-  shell:
-    interactive:
-      enabled: true
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
   h2:
     console:
       path: /h2-console
