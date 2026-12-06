@@ -7,5 +7,7 @@ import java.util.List;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
-    List<Comment> findByBookId(Long bookId);
+    List<Comment> findAllByBookId(Long bookId);
+
+    void deleteAllByBookId(Long bookId);
 }

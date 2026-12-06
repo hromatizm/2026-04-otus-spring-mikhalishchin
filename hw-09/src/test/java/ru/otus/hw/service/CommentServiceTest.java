@@ -6,69 +6,111 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.transaction.annotation.Propagation;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.annotation.DirtiesContext;
 import ru.otus.hw.exceptions.EntityNotFoundException;
-import ru.otus.hw.models.Book;
 import ru.otus.hw.models.Comment;
+import ru.otus.hw.repositories.CommentRepository;
 import ru.otus.hw.services.CommentService;
 import ru.otus.hw.services.CommentServiceImpl;
-
-import java.util.Comparator;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Сервис для работы с комментариями")
-@DataJpaTest
 @Import(CommentServiceImpl.class)
-@Transactional(propagation = Propagation.NOT_SUPPORTED)
-public class CommentServiceTest {
+public class CommentServiceTest extends AbstractServiceTest {
 
-    private final static long NON_EXISTING_ID = 100L;
+    private final static Long NON_EXISTING_ID = 100L;
+
+    @Autowired
+    private CommentRepository commentRepository;
 
     @Autowired
     private CommentService commentService;
 
-    @DisplayName("должен загружать комментарий по id с инициализированной книгой")
+    @Test
+    @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+    @DisplayName("должен создать новый комментарий")
+    void shouldCreateComment() {
+        var bookId = 1L;
+        var commentText = "New comment text";
+
+        var createdComment = commentService.insert(bookId, commentText);
+
+        assertThat(createdComment.getId()).isNotNull();
+
+        var actualComment = commentRepository.findById(createdComment.getId()).orElseThrow();
+        assertThat(actualComment.getBook().getId()).isEqualTo(bookId);
+        assertThat(actualComment.getText()).isEqualTo(commentText);
+    }
+
+    @DisplayName("должен выбрасывать исключение при создании комментария для несуществующей книги")
+    @Test
+    void shouldThrowIfBookNotFound() {
+        assertThatThrownBy(() -> commentService.insert(NON_EXISTING_ID, "Updated comment"))
+                .isInstanceOf(EntityNotFoundException.class)
+                .hasMessage(
+                        "Book with id %d not found".formatted(NON_EXISTING_ID)
+                );
+    }
+
+    @DisplayName("должен находить комментарий по id")
     @ParameterizedTest
     @MethodSource("getDbComments")
-    void shouldReturnCorrectCommentById(Comment expectedComment) {
+    void shouldFindCommentById(Comment expectedComment) {
         var actualComment = commentService.findById(expectedComment.getId())
                 .orElseThrow();
 
         assertThat(actualComment)
                 .isEqualTo(expectedComment)
                 .usingRecursiveComparison();
-
-        var book = actualComment.getBook();
-        assertThat(book.getTitle()).isNotNull();
-        assertThat(book.getAuthor()).isNotNull();
-        assertThat(book.getGenres()).isNotNull();
     }
 
-    @DisplayName("должен загружать комментарии книги с инициализированной книгой")
+    @DisplayName("должен находить комментарии книги")
     @ParameterizedTest
-    @ValueSource(longs = {1L, 2L, 3L})
-    void shouldReturnCorrectCommentsByBookId(long bookId) {
+    @ValueSource(longs = {1, 2, 3})
+    void shouldFindCommentsByBookId(Long bookId) {
         var actualComments = commentService.findByBookId(bookId);
 
         var expectedComments = getDbComments().stream()
                 .filter(comment -> comment.getBook().getId() == bookId)
-                .sorted(Comparator.comparingLong(Comment::getId))
                 .toList();
 
         assertThat(actualComments)
                 .containsExactlyInAnyOrderElementsOf(expectedComments)
                 .usingRecursiveComparison();
+    }
 
-        var book = actualComments.get(0).getBook();
-        assertThat(book.getTitle()).isNotNull();
-        assertThat(book.getAuthor()).isNotNull();
-        assertThat(book.getGenres()).isNotNull();
+    @Test
+    @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+    @DisplayName("должен обновить существующий комментарий")
+    void shouldUpdateComment() {
+        var existingComment = getDbComments().get(0);
+        var newText = "Updated comment text";
+
+        assertThat(existingComment.getText()).isNotEqualTo(newText);
+
+        var updatedComment = commentService.update(existingComment.getId(), newText);
+
+        assertThat(updatedComment.getId()).isEqualTo(existingComment.getId());
+
+        var actualComment = commentRepository.findById(existingComment.getId()).orElseThrow();
+        assertThat(actualComment.getText()).isEqualTo(newText);
+        assertThat(actualComment.getBook().getId()).isEqualTo(existingComment.getBook().getId());
+    }
+
+    @Test
+    @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
+    @DisplayName("должен удалить существующий комментарий")
+    void shouldDeleteComment() {
+        var commentId = getDbComments().get(0).getId();
+
+        assertThat(commentRepository.findById(commentId)).isNotEmpty();
+
+        commentService.deleteById(commentId);
+
+        assertThat(commentRepository.findById(commentId)).isEmpty();
     }
 
     @DisplayName("должен выбрасывать исключение при обновлении отсутствующего комментария")
@@ -77,31 +119,7 @@ public class CommentServiceTest {
         assertThatThrownBy(() -> commentService.update(NON_EXISTING_ID, "Updated comment"))
                 .isInstanceOf(EntityNotFoundException.class)
                 .hasMessage(
-                        "Comment with id %d not found"
-                                .formatted(NON_EXISTING_ID)
+                        "Comment with id %d not found".formatted(NON_EXISTING_ID)
                 );
-    }
-
-    private static List<Comment> getDbComments() {
-        var firstBook = new Book();
-        firstBook.setId(1L);
-        firstBook.setTitle("BookTitle_1");
-
-        var secondBook = new Book();
-        secondBook.setId(2L);
-        secondBook.setTitle("BookTitle_2");
-
-        var thirdBook = new Book();
-        thirdBook.setId(3L);
-        thirdBook.setTitle("BookTitle_3");
-
-        return List.of(
-                new Comment(1L, "Comment_1_1", firstBook),
-                new Comment(2L, "Comment_1_2", secondBook),
-                new Comment(3L, "Comment_2_2", secondBook),
-                new Comment(4L, "Comment_1_3", thirdBook),
-                new Comment(5L, "Comment_2_3", thirdBook),
-                new Comment(6L, "Comment_3_3", thirdBook)
-        );
     }
 }

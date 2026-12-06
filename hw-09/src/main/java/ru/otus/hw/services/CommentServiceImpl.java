@@ -31,7 +31,7 @@ public class CommentServiceImpl implements CommentService {
     @Override
     @Transactional(readOnly = true)
     public List<Comment> findByBookId(long bookId) {
-        var comments = commentRepository.findByBookId(bookId);
+        var comments = commentRepository.findAllByBookId(bookId);
         comments.forEach(c -> Hibernate.initialize(c.getBook()));
         return comments;
     }
