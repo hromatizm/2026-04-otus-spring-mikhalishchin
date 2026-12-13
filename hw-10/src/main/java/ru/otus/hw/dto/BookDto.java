@@ -1,11 +1,11 @@
 package ru.otus.hw.dto;
 
-import java.util.Set;
+import java.util.List;
 
 public record BookDto(
         Long id,
         String title,
-        Long authorId,
-        Set<Long> genreIds
+        AuthorDto author,
+        List<GenreDto> genres
 ) {
 }
