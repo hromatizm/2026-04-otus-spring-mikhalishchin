@@ -5,6 +5,10 @@ import org.springframework.stereotype.Component;
 import ru.otus.hw.dto.CommentDto;
 import ru.otus.hw.models.Comment;
 
+import java.util.List;
+
+import static java.util.Collections.emptyList;
+
 @RequiredArgsConstructor
 @Component
 public class CommentConverter {
@@ -16,7 +20,6 @@ public class CommentConverter {
         if (comment == null) {
             return null;
         }
-
         var bookDto = bookConverter.toDto(comment.getBook());
 
         return new CommentDto(
@@ -26,17 +29,12 @@ public class CommentConverter {
         );
     }
 
-    public Comment toModel(CommentDto dto) {
-        if (dto == null) {
-            return null;
+    public List<CommentDto> toDtoList(List<Comment> comments) {
+        if (comments == null) {
+            return emptyList();
         }
-
-        var book = bookConverter.toModel(dto.book());
-
-        return new Comment(
-                dto.id(),
-                dto.text(),
-                book
-        );
+        return comments.stream()
+                .map(this::toDto)
+                .toList();
     }
 }

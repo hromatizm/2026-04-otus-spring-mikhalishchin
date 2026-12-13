@@ -1,95 +1,72 @@
 package ru.otus.hw.controllers;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import ru.otus.hw.converters.BookConverter;
 import ru.otus.hw.dto.BookDto;
+import ru.otus.hw.dto.BookRequestDto;
 import ru.otus.hw.exceptions.EntityNotFoundException;
-import ru.otus.hw.models.Genre;
-import ru.otus.hw.services.AuthorService;
 import ru.otus.hw.services.BookService;
-import ru.otus.hw.services.CommentService;
-import ru.otus.hw.services.GenreService;
 
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.HashSet;
+import java.util.List;
 
-@Controller
+@RestController
+@RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class BookController {
 
     private final BookService bookService;
 
-    private final GenreService genreService;
+    private final BookConverter bookConverter;
 
-    private final AuthorService authorService;
+    @PostMapping("/books")
+    public ResponseEntity<BookDto> create(@RequestBody BookRequestDto requestDto) {
+        var genreIds = new HashSet<>(requestDto.genreIds());
+        var model = bookService.insert(requestDto.title(), requestDto.authorId(), genreIds);
+        var dto = bookConverter.toDto(model);
 
-    private final CommentService commentService;
-
-    @GetMapping("/")
-    public String index() {
-        return "redirect:/books";
-    }
-
-    @GetMapping("/books/{id}")
-    public String bookPage(@PathVariable long id, Model model) {
-        var book = bookService.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Book with id %d not found".formatted(id)));
-        model.addAttribute("book", book);
-        model.addAttribute("comments", commentService.findByBookId(id));
-        return "books/view";
+        return ResponseEntity.status(HttpStatus.CREATED).body(dto);
     }
 
     @GetMapping("/books")
-    public String listBooks(Model model) {
-        model.addAttribute("books", bookService.findAll());
-        return "books/list";
+    public ResponseEntity<List<BookDto>> findAll() {
+        var books = bookService.findAll();
+        var dtos = bookConverter.toDtoList(books);
+
+        return ResponseEntity.ok(dtos);
     }
 
-    @GetMapping("/books/{id}/edit")
-    public String editPage(@PathVariable long id, Model model) {
+    @GetMapping("/books/{id}")
+    public ResponseEntity<BookDto> find(@PathVariable long id) {
         var book = bookService.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Book with id %d not found".formatted(id)));
-        var dto = new BookDto(
-                book.getId(),
-                book.getTitle(),
-                book.getAuthor().getId(),
-                book.getGenres().stream().map(Genre::getId).collect(Collectors.toSet())
-        );
-        model.addAttribute("dto", dto);
-        model.addAttribute("bookId", id);
-        model.addAttribute("authors", authorService.findAll());
-        model.addAttribute("genres", genreService.findAll());
-        return "books/edit";
+        var dto = bookConverter.toDto(book);
+
+        return ResponseEntity.ok(dto);
     }
 
-    @PostMapping("/books/{id}/edit")
-    public String edit(@PathVariable long id, @ModelAttribute("dto") BookDto dto) {
-        bookService.update(id, dto.title(), dto.authorId(), dto.genreIds());
-        return "redirect:/books";
+    @PutMapping("/books/{id}")
+    public ResponseEntity<BookDto> update(@PathVariable long id, @RequestBody BookRequestDto requestDto) {
+        var genreIds = new HashSet<>(requestDto.genreIds());
+        var model = bookService.update(id, requestDto.title(), requestDto.authorId(), genreIds);
+        var dto = bookConverter.toDto(model);
+
+        return ResponseEntity.ok(dto);
     }
 
-    @GetMapping("/books/create")
-    public String createPage(Model model) {
-        model.addAttribute("dto", new BookDto(null, "", null, Set.of()));
-        model.addAttribute("authors", authorService.findAll());
-        model.addAttribute("genres", genreService.findAll());
-        return "books/create";
-    }
-
-    @PostMapping("/books/create")
-    public String create(@ModelAttribute("dto") BookDto dto) {
-        bookService.insert(dto.title(), dto.authorId(), dto.genreIds());
-        return "redirect:/books";
-    }
-
-    @PostMapping("/books/{id}/delete")
-    public String delete(@PathVariable long id) {
+    @DeleteMapping("/books/{id}")
+    public ResponseEntity<Void> delete(@PathVariable long id) {
         bookService.deleteById(id);
-        return "redirect:/books";
+        return ResponseEntity.noContent().build();
     }
 }

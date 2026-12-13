@@ -4,7 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import ru.otus.hw.dto.BookDto;
 import ru.otus.hw.models.Book;
-import ru.otus.hw.models.Genre;
+
+import java.util.List;
+
+import static java.util.Collections.emptyList;
 
 @RequiredArgsConstructor
 @Component
@@ -18,38 +21,18 @@ public class BookConverter {
         if (book == null) {
             return null;
         }
-
-        var genreDtos = book.getGenres()
-                .stream()
-                .map(genreConverter::toDto)
-                .toList();
+        var genreDtos = genreConverter.toDtoList(book.getGenres());
         var authorDto = authorConverter.toDto(book.getAuthor());
 
-        return new BookDto(
-                book.getId(),
-                book.getTitle(),
-                authorDto,
-                genreDtos
-        );
+        return new BookDto(book.getId(), book.getTitle(), authorDto, genreDtos);
     }
 
-    public Book toModel(BookDto dto) {
-        if (dto == null) {
-            return null;
+    public List<BookDto> toDtoList(List<Book> books) {
+        if (books == null) {
+            return emptyList();
         }
-
-        var genres = dto.genres()
-                .stream()
-                .map(genreConverter::toModel)
+        return books.stream()
+                .map(this::toDto)
                 .toList();
-        var author = authorConverter.toModel(dto.author());
-
-        return new Book(
-                dto.id(),
-                dto.title(),
-                author,
-                genres
-        );
-
     }
 }
