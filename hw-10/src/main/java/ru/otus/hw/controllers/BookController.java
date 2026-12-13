@@ -1,5 +1,6 @@
 package ru.otus.hw.controllers;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,10 +13,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import ru.otus.hw.converters.BookConverter;
+import ru.otus.hw.converters.CommentConverter;
 import ru.otus.hw.dto.BookDto;
 import ru.otus.hw.dto.BookRequestDto;
+import ru.otus.hw.dto.BookWithCommentsDto;
 import ru.otus.hw.exceptions.EntityNotFoundException;
 import ru.otus.hw.services.BookService;
+import ru.otus.hw.services.CommentService;
 
 import java.util.HashSet;
 import java.util.List;
@@ -29,8 +33,12 @@ public class BookController {
 
     private final BookConverter bookConverter;
 
+    private final CommentService commentService;
+
+    private final CommentConverter commentConverter;
+
     @PostMapping("/books")
-    public ResponseEntity<BookDto> create(@RequestBody BookRequestDto requestDto) {
+    public ResponseEntity<BookDto> create(@Valid @RequestBody BookRequestDto requestDto) {
         var genreIds = new HashSet<>(requestDto.genreIds());
         var model = bookService.insert(requestDto.title(), requestDto.authorId(), genreIds);
         var dto = bookConverter.toDto(model);
@@ -47,16 +55,18 @@ public class BookController {
     }
 
     @GetMapping("/books/{id}")
-    public ResponseEntity<BookDto> find(@PathVariable long id) {
+    public ResponseEntity<BookWithCommentsDto> find(@PathVariable long id) {
         var book = bookService.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Book with id %d not found".formatted(id)));
-        var dto = bookConverter.toDto(book);
+        var comments = commentService.findByBookId(book.getId());
+        var commentDtos = commentConverter.toDtoList(comments);
+        var dto = bookConverter.toDto(book, commentDtos);
 
         return ResponseEntity.ok(dto);
     }
 
     @PutMapping("/books/{id}")
-    public ResponseEntity<BookDto> update(@PathVariable long id, @RequestBody BookRequestDto requestDto) {
+    public ResponseEntity<BookDto> update(@PathVariable long id, @Valid @RequestBody BookRequestDto requestDto) {
         var genreIds = new HashSet<>(requestDto.genreIds());
         var model = bookService.update(id, requestDto.title(), requestDto.authorId(), genreIds);
         var dto = bookConverter.toDto(model);

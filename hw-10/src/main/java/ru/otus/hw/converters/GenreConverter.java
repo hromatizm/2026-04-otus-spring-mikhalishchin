@@ -26,20 +26,4 @@ public class GenreConverter {
                 .map(this::toDto)
                 .toList();
     }
-
-    public Genre toModel(GenreDto dto) {
-        if (dto == null) {
-            return null;
-        }
-        return new Genre(dto.id(), dto.name());
-    }
-
-    public List<Genre> toModelList(List<GenreDto> dtos) {
-        if (dtos == null) {
-            return emptyList();
-        }
-        return dtos.stream()
-                .map(this::toModel)
-                .toList();
-    }
 }
