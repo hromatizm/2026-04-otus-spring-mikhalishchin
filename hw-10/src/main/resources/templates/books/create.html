@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Новая книга</title>
+    <link rel="stylesheet" href="../../static/css/style.css" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav th:replace="~{fragments/navigation :: navigation}"></nav>
+
+<h1>Новая книга</h1>
+
+<form th:action="@{/books/create}" th:object="${dto}" method="post">
+    <p>
+        <label for="title">Название</label><br>
+        <input id="title" type="text" th:field="*{title}" required>
+    </p>
+    <p>
+        <label for="authorId">Автор</label><br>
+        <select id="authorId" th:field="*{authorId}" required>
+            <option value="" disabled>— выберите автора —</option>
+            <option th:each="a : ${authors}" th:value="${a.id}" th:text="${a.fullName}"></option>
+        </select>
+    </p>
+    <fieldset>
+        <legend>Жанры</legend>
+        <div th:each="g : ${genres}">
+            <label>
+                <input type="checkbox" th:field="*{genreIds}" th:value="${g.id}">
+                <span th:text="${g.name}"></span>
+            </label>
+        </div>
+    </fieldset>
+    <p>
+        <button class="btn" type="submit">Создать</button>
+        <a class="btn" th:href="@{/books}">Отмена</a>
+    </p>
+</form>
+
+</body>
+</html>
