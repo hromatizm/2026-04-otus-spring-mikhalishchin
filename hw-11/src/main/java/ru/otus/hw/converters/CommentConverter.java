@@ -20,12 +20,10 @@ public class CommentConverter {
         if (comment == null) {
             return null;
         }
-        var bookDto = bookConverter.toDto(comment.getBook());
-
         return new CommentDto(
-                comment.getId(),
-                comment.getText(),
-                bookDto
+                comment.id(),
+                comment.text(),
+                comment.bookId()
         );
     }
 

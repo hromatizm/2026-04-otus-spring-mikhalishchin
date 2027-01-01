@@ -3,10 +3,10 @@ package ru.otus.hw.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Flux;
 import ru.otus.hw.models.Genre;
 import ru.otus.hw.repositories.GenreRepository;
 
-import java.util.List;
 import java.util.Set;
 
 @RequiredArgsConstructor
@@ -16,13 +16,13 @@ public class GenreServiceImpl implements GenreService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Genre> findAll() {
+    public Flux<Genre> findAll() {
         return genreRepository.findAll();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Genre> findAllByIds(Set<Long> ids) {
+    public Flux<Genre> findAllByIds(Set<Long> ids) {
         return genreRepository.findAllById(ids);
     }
 }

@@ -23,10 +23,10 @@ public class BookConverter {
         if (book == null) {
             return null;
         }
-        var genreDtos = genreConverter.toDtoList(book.getGenres());
-        var authorDto = authorConverter.toDto(book.getAuthor());
+        var genreDtos = genreConverter.toDtoList(book.genres());
+        var authorDto = authorConverter.toDto(book.author());
 
-        return new BookDto(book.getId(), book.getTitle(), authorDto, genreDtos);
+        return new BookDto(book.id(), book.title(), authorDto, genreDtos);
     }
 
     public List<BookDto> toDtoList(List<BookDetails> books) {
@@ -42,9 +42,9 @@ public class BookConverter {
         if (book == null) {
             return null;
         }
-        var genreDtos = genreConverter.toDtoList(book.getGenres());
-        var authorDto = authorConverter.toDto(book.getAuthor());
+        var genreDtos = genreConverter.toDtoList(book.genres());
+        var authorDto = authorConverter.toDto(book.author());
 
-        return new BookWithCommentsDto(book.getId(), book.getTitle(), authorDto, genreDtos, commentDtos);
+        return new BookWithCommentsDto(book.id(), book.title(), authorDto, genreDtos, commentDtos);
     }
 }

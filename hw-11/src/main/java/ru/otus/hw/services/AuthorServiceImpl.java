@@ -3,6 +3,8 @@ package ru.otus.hw.services;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import ru.otus.hw.models.Author;
 import ru.otus.hw.repositories.AuthorRepository;
 
@@ -17,13 +19,13 @@ public class AuthorServiceImpl implements AuthorService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Author> findAll() {
+    public Flux<Author> findAll() {
         return authorRepository.findAll();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<Author> findById(long id) {
+    public Mono<Author> findById(long id) {
         return authorRepository.findById(id);
     }
 }

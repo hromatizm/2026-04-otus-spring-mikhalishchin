@@ -15,7 +15,7 @@ public class GenreConverter {
         if (genre == null) {
             return null;
         }
-        return new GenreDto(genre.getId(), genre.getName());
+        return new GenreDto(genre.id(), genre.name());
     }
 
     public List<GenreDto> toDtoList(List<Genre> genres) {

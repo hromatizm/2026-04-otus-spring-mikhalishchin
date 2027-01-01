@@ -15,7 +15,7 @@ public class AuthorConverter {
         if (author == null) {
             return null;
         }
-        return new AuthorDto(author.getId(), author.getFullName());
+        return new AuthorDto(author.id(), author.fullName());
     }
 
     public List<AuthorDto> toDtoList(List<Author> authors) {
