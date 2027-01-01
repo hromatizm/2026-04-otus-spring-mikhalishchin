@@ -8,6 +8,8 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 import ru.otus.hw.exceptions.EntityNotFoundException;
 import ru.otus.hw.models.BookDetails;
 import ru.otus.hw.models.Genre;
@@ -19,13 +21,12 @@ import ru.otus.hw.services.BookServiceImpl;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Сервис для работы с книгами")
 @Import(BookServiceImpl.class)
 public class BookServiceTest extends AbstractServiceTest {
 
-    private final static Long NON_EXISTING_ID = 100L;
+    private static final long NON_EXISTING_ID = 100L;
 
     @Autowired
     private CommentRepository commentRepository;
@@ -36,6 +37,12 @@ public class BookServiceTest extends AbstractServiceTest {
     @Autowired
     private BookService bookService;
 
+    private void assertError(Mono<?> mono, Class<? extends Throwable> type, String message) {
+        StepVerifier.create(mono)
+                .expectErrorSatisfies(e -> assertThat(e).isInstanceOf(type).hasMessage(message))
+                .verify();
+    }
+
     @Test
     @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     @DisplayName("должен создать новую книгу")
@@ -44,39 +51,42 @@ public class BookServiceTest extends AbstractServiceTest {
         var genreId = 1L;
         var title = "New book title";
 
-        var createdBook = bookService.insert(title, authorId, Set.of(genreId));
+        var created = bookService.insert(title, authorId, Set.of(genreId)).block();
 
-        assertThat(createdBook.getId()).isNotNull();
+        assertThat(created).isNotNull();
+        assertThat(created.id()).isNotNull();
 
-        var actualBook = bookRepository.findById(createdBook.getId()).orElseThrow();
-        assertThat(actualBook.getTitle()).isEqualTo(title);
-        assertThat(actualBook.getAuthor().getId()).isEqualTo(authorId);
-        assertThat(actualBook.getGenres())
-                .extracting(Genre::getId)
-                .containsExactly(genreId);
+        StepVerifier.create(bookRepository.findByIdWithAuthorAndGenres(created.id()))
+                .assertNext(actual -> {
+                    assertThat(actual.title()).isEqualTo(title);
+                    assertThat(actual.author().id()).isEqualTo(authorId);
+                    assertThat(actual.genres()).extracting(Genre::id).containsExactly(genreId);
+                })
+                .verifyComplete();
     }
 
     @ParameterizedTest
     @MethodSource("getDbBooks")
     @DisplayName("должен найти книгу по id")
     void shouldFindBookById(BookDetails expectedBook) {
-        var actualBook = bookService.findById(expectedBook.getId())
-                .orElseThrow();
-
-        assertThat(actualBook)
-                .isEqualTo(expectedBook)
-                .usingRecursiveComparison();
+        StepVerifier.create(bookService.findById(expectedBook.id()))
+                .assertNext(actual -> assertThat(actual)
+                        .usingRecursiveComparison()
+                        .ignoringCollectionOrder()
+                        .isEqualTo(expectedBook))
+                .verifyComplete();
     }
 
     @Test
     @DisplayName("должен найти список всех книг с авторами и жанрами")
     void shouldFindBooksList() {
         var dbBooks = getDbBooks();
-        var actualBooks = bookService.findAll();
 
-        assertThat(actualBooks)
-                .containsExactlyInAnyOrderElementsOf(dbBooks)
-                .usingRecursiveComparison();
+        StepVerifier.create(bookService.findAll().collectList())
+                .assertNext(actual -> assertThat(actual)
+                        .usingRecursiveFieldByFieldElementComparatorIgnoringFields()
+                        .containsExactlyInAnyOrderElementsOf(dbBooks))
+                .verifyComplete();
     }
 
     @Test
@@ -87,114 +97,88 @@ public class BookServiceTest extends AbstractServiceTest {
         var authorId = 3L;
         var genreId = 3L;
 
-        var existingBook = bookRepository.findById(1L).orElseThrow();
+        var existing = bookRepository.findByIdWithAuthorAndGenres(1L).block();
 
-        assertThat(existingBook)
-                .satisfies(b -> {
-                    assertThat(b.getTitle()).isNotEqualTo(newTitle);
-                    assertThat(b.getAuthor().getId()).isNotEqualTo(authorId);
-                    assertThat(b.getGenres()).extracting(Genre::getId).doesNotContain(genreId);
-                });
+        assertThat(existing).isNotNull();
+        assertThat(existing.title()).isNotEqualTo(newTitle);
+        assertThat(existing.author().id()).isNotEqualTo(authorId);
+        assertThat(existing.genres()).extracting(Genre::id).doesNotContain(genreId);
 
-        var updatedBook = bookService.update(existingBook.getId(), newTitle, authorId, Set.of(genreId));
-
-        assertThat(updatedBook)
-                .satisfies(b -> {
-                    assertThat(b.getId()).isEqualTo(existingBook.getId());
-                    assertThat(b.getTitle()).isEqualTo(newTitle);
-                    assertThat(b.getAuthor().getId()).isEqualTo(authorId);
-                    assertThat(b.getGenres()).extracting(Genre::getId).containsExactly(genreId);
-                });
+        StepVerifier.create(bookService.update(existing.id(), newTitle, authorId, Set.of(genreId)))
+                .assertNext(updated -> {
+                    assertThat(updated.id()).isEqualTo(existing.id());
+                    assertThat(updated.title()).isEqualTo(newTitle);
+                    assertThat(updated.author().id()).isEqualTo(authorId);
+                    assertThat(updated.genres()).extracting(Genre::id).containsExactly(genreId);
+                })
+                .verifyComplete();
     }
 
     @Test
     @DisplayName("должен кинуть исключение при обновлении несуществующей книги")
     void shouldThrowWhileUpdateIfNotFound() {
-        var authorId = 1L;
-        var genreId = 1L;
-
-        assertThatThrownBy(() -> bookService.update(NON_EXISTING_ID, "BookTitle_10500", authorId, Set.of(genreId)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessage("Book with id %d not found".formatted(NON_EXISTING_ID));
+        assertError(bookService.update(NON_EXISTING_ID, "BookTitle_10500", 1L, Set.of(1L)),
+                EntityNotFoundException.class,
+                "Book with id %d not found".formatted(NON_EXISTING_ID));
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @DisplayName("должен кинуть исключение при создании книги без жанров")
     void shouldThrowWhileInsertIfGenresEmpty(Set<Long> genresIds) {
-        var authorId = 1L;
-
-        assertThatThrownBy(() -> bookService.insert("Title", authorId, genresIds))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Genres ids must not be null");
+        assertError(bookService.insert("Title", 1L, genresIds),
+                IllegalArgumentException.class, "Genres ids must not be null");
     }
 
     @ParameterizedTest
     @NullAndEmptySource
     @DisplayName("должен кинуть исключение при обновлении книги без жанров")
     void shouldThrowWhileUpdateIfGenresEmpty(Set<Long> genresIds) {
-        var bookId = 1L;
-        var authorId = 1L;
-
-        assertThat(bookRepository.findById(bookId)).isNotEmpty();
-
-        assertThatThrownBy(() -> bookService.update(bookId, "Title", authorId, genresIds))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Genres ids must not be null");
+        assertError(bookService.update(1L, "Title", 1L, genresIds),
+                IllegalArgumentException.class, "Genres ids must not be null");
     }
 
     @Test
     @DisplayName("должен кинуть исключение при создании книги с несуществующим автором")
     void shouldThrowWhileInsertIfAuthorNotFound() {
-        assertThatThrownBy(() -> bookService.insert("Title", NON_EXISTING_ID, Set.of(1L)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessage("Author with id %d not found".formatted(NON_EXISTING_ID));
+        assertError(bookService.insert("Title", NON_EXISTING_ID, Set.of(1L)),
+                EntityNotFoundException.class,
+                "Author with id %d not found".formatted(NON_EXISTING_ID));
     }
 
     @Test
     @DisplayName("должен кинуть исключение при обновлении книги с несуществующим автором")
     void shouldThrowWhileUpdateIfAuthorNotFound() {
-        var bookId = 1L;
-
-        assertThat(bookRepository.findById(bookId)).isNotEmpty();
-
-        assertThatThrownBy(() -> bookService.update(bookId, "Title", NON_EXISTING_ID, Set.of(1L)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessage("Author with id %d not found".formatted(NON_EXISTING_ID));
+        assertError(bookService.update(1L, "Title", NON_EXISTING_ID, Set.of(1L)),
+                EntityNotFoundException.class,
+                "Author with id %d not found".formatted(NON_EXISTING_ID));
     }
 
     @Test
     @DisplayName("должен кинуть исключение при создании книги с несуществующим жанром")
     void shouldThrowWhileInsertIfGenreNotFound() {
-        var authorId = 1L;
-
-        assertThatThrownBy(() -> bookService.insert("Title", authorId, Set.of(NON_EXISTING_ID)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessage("One or all genres with ids %s not found".formatted(Set.of(NON_EXISTING_ID)));
+        assertError(bookService.insert("Title", 1L, Set.of(NON_EXISTING_ID)),
+                EntityNotFoundException.class,
+                "One or all genres with ids %s not found".formatted(Set.of(NON_EXISTING_ID)));
     }
 
     @Test
     @DisplayName("должен кинуть исключение, если при создании книги найдена только часть жанров")
     void shouldThrowWhileInsertIfSomeGenresNotFound() {
-        var authorId = 1L;
-
-        assertThatThrownBy(() -> bookService.insert("Title", authorId, Set.of(1L, NON_EXISTING_ID)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessageContaining("One or all genres with ids")
-                .hasMessageContaining(NON_EXISTING_ID.toString());
+        StepVerifier.create(bookService.insert("Title", 1L, Set.of(1L, NON_EXISTING_ID)))
+                .expectErrorSatisfies(e -> assertThat(e)
+                        .isInstanceOf(EntityNotFoundException.class)
+                        .hasMessageContaining("One or all genres with ids")
+                        .hasMessageContaining(String.valueOf(NON_EXISTING_ID)))
+                .verify();
     }
 
     @Test
     @DisplayName("должен кинуть исключение при обновлении книги с несуществующим жанром")
     void shouldThrowWhileUpdateIfGenreNotFound() {
-        var bookId = 1L;
-        var authorId = 1L;
-
-        assertThat(bookRepository.findById(bookId)).isNotEmpty();
-
-        assertThatThrownBy(() -> bookService.update(bookId, "Title", authorId, Set.of(NON_EXISTING_ID)))
-                .isInstanceOf(EntityNotFoundException.class)
-                .hasMessage("One or all genres with ids %s not found".formatted(Set.of(NON_EXISTING_ID)));
+        assertError(bookService.update(1L, "Title", 1L, Set.of(NON_EXISTING_ID)),
+                EntityNotFoundException.class,
+                "One or all genres with ids %s not found".formatted(Set.of(NON_EXISTING_ID)));
     }
 
     @Test
@@ -203,11 +187,11 @@ public class BookServiceTest extends AbstractServiceTest {
     void shouldDeleteBook() {
         var bookId = 1L;
 
-        assertThat(bookRepository.findById(bookId)).isNotEmpty();
+        StepVerifier.create(bookRepository.findById(bookId)).expectNextCount(1).verifyComplete();
 
-        bookService.deleteById(bookId);
+        StepVerifier.create(bookService.deleteById(bookId)).verifyComplete();
 
-        assertThat(bookRepository.findById(bookId)).isEmpty();
+        StepVerifier.create(bookRepository.findById(bookId)).verifyComplete();
     }
 
     @Test
@@ -216,11 +200,13 @@ public class BookServiceTest extends AbstractServiceTest {
     void shouldDeleteCommentsWithBook() {
         var bookId = 1L;
 
-        assertThat(commentRepository.findAllByBookId(bookId)).isNotEmpty();
+        StepVerifier.create(commentRepository.findAllByBookId(bookId).count())
+                .assertNext(count -> assertThat(count).isPositive())
+                .verifyComplete();
 
-        bookService.deleteById(bookId);
+        StepVerifier.create(bookService.deleteById(bookId)).verifyComplete();
 
-        assertThat(bookRepository.findById(bookId)).isEmpty();
-        assertThat(commentRepository.findAllByBookId(bookId)).isEmpty();
+        StepVerifier.create(bookRepository.findById(bookId)).verifyComplete();
+        StepVerifier.create(commentRepository.findAllByBookId(bookId)).verifyComplete();
     }
 }

@@ -22,9 +22,13 @@ import java.util.Set;
 public class BookServiceImpl implements BookService {
 
     private final AuthorRepository authorRepository;
+
     private final BookGenreRepository bookGenreRepository;
+
     private final BookRepository bookRepository;
+
     private final CommentRepository commentRepository;
+
     private final GenreRepository genreRepository;
 
     @Override
@@ -57,12 +61,10 @@ public class BookServiceImpl implements BookService {
                 .switchIfEmpty(Mono.error(() ->
                         new EntityNotFoundException("Book with id %d not found".formatted(id))))
                 .then(validate(authorId, genresIds))
-                .then(bookRepository.save(
-                        new Book(id, title, authorId)
-                ))
+                .then(bookRepository.save(new Book(id, title, authorId)))
                 .then(bookGenreRepository.deleteAllByBookId(id))
-                .then(saveGenres(id, genresIds))
-                .then(bookRepository.findByIdWithAuthorAndGenres(id));
+                .then(Mono.defer(() -> saveGenres(id, genresIds)))
+                .then(Mono.defer(() -> bookRepository.findByIdWithAuthorAndGenres(id)));
     }
 
     @Override
