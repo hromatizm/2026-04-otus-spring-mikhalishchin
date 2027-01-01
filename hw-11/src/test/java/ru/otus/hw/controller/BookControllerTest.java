@@ -21,7 +21,7 @@ import ru.otus.hw.dto.BookRequestDto;
 import ru.otus.hw.dto.BookWithCommentsDto;
 import ru.otus.hw.dto.GenreDto;
 import ru.otus.hw.models.Author;
-import ru.otus.hw.models.Book;
+import ru.otus.hw.models.BookDetails;
 import ru.otus.hw.models.Genre;
 import ru.otus.hw.services.BookService;
 import ru.otus.hw.services.CommentService;
@@ -63,10 +63,10 @@ class BookControllerTest {
     @MockitoBean
     private CommentConverter commentConverter;
 
-    private Book getBook() {
+    private BookDetails getBook() {
         Author author = new Author(1L, "Author");
         Genre genre = new Genre(2L, "Genre");
-        return new Book(10L, "Title", author, List.of(genre));
+        return new BookDetails(10L, "Title", author, List.of(genre));
     }
 
     private BookDto getBookDto() {

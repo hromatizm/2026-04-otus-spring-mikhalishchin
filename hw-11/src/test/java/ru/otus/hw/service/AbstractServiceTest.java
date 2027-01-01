@@ -4,7 +4,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import ru.otus.hw.models.Author;
-import ru.otus.hw.models.Book;
+import ru.otus.hw.models.BookDetails;
 import ru.otus.hw.models.Comment;
 import ru.otus.hw.models.Genre;
 
@@ -29,11 +29,11 @@ public class AbstractServiceTest {
 
     protected static List<Genre> allGenres = List.of(genre1, genre2, genre3, genre4, genre5, genre6);
 
-    private final static Book book1 = new Book(1L, "BookTitle_1", author1, List.of(genre1, genre2));
-    private final static Book book2 = new Book(2L, "BookTitle_2", author2, List.of(genre3, genre4));
-    private final static Book book3 = new Book(3L, "BookTitle_3", author3, List.of(genre5, genre6));
+    private final static BookDetails book1 = new BookDetails(1L, "BookTitle_1", author1, List.of(genre1, genre2));
+    private final static BookDetails book2 = new BookDetails(2L, "BookTitle_2", author2, List.of(genre3, genre4));
+    private final static BookDetails book3 = new BookDetails(3L, "BookTitle_3", author3, List.of(genre5, genre6));
 
-    private final static List<Book> allBooks = List.of(book1, book2, book3);
+    private final static List<BookDetails> allBooks = List.of(book1, book2, book3);
 
     private final static Comment comment1 = new Comment(1L, "Comment_1_1", book1);
     private final static Comment comment2 = new Comment(2L, "Comment_1_2", book2);
@@ -52,7 +52,7 @@ public class AbstractServiceTest {
         return allGenres;
     }
 
-    protected static List<Book> getDbBooks() {
+    protected static List<BookDetails> getDbBooks() {
         return allBooks;
     }
 

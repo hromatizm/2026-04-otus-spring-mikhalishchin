@@ -14,3 +14,4 @@ public record Book(
         this(null, title, authorId);
     }
 }
+

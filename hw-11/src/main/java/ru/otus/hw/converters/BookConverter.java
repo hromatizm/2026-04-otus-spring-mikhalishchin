@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import ru.otus.hw.dto.BookDto;
 import ru.otus.hw.dto.BookWithCommentsDto;
 import ru.otus.hw.dto.CommentDto;
-import ru.otus.hw.models.Book;
+import ru.otus.hw.models.BookDetails;
 
 import java.util.List;
 
@@ -19,7 +19,7 @@ public class BookConverter {
 
     private final GenreConverter genreConverter;
 
-    public BookDto toDto(Book book) {
+    public BookDto toDto(BookDetails book) {
         if (book == null) {
             return null;
         }
@@ -29,7 +29,7 @@ public class BookConverter {
         return new BookDto(book.getId(), book.getTitle(), authorDto, genreDtos);
     }
 
-    public List<BookDto> toDtoList(List<Book> books) {
+    public List<BookDto> toDtoList(List<BookDetails> books) {
         if (books == null) {
             return emptyList();
         }
@@ -38,7 +38,7 @@ public class BookConverter {
                 .toList();
     }
 
-    public BookWithCommentsDto toDto(Book book, List<CommentDto> commentDtos) {
+    public BookWithCommentsDto toDto(BookDetails book, List<CommentDto> commentDtos) {
         if (book == null) {
             return null;
         }
