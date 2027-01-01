@@ -16,8 +16,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class BookRepositoryCustomImpl implements BookRepositoryCustom {
 
-    private final DatabaseClient client;
-
     private static final String SELECT_FROM_BOOKS = """
             SELECT b.id AS book_id, b.title AS title,
                    a.id AS author_id, a.full_name AS author_name,
@@ -27,6 +25,8 @@ public class BookRepositoryCustomImpl implements BookRepositoryCustom {
             LEFT JOIN books_genres bg ON bg.book_id = b.id
             LEFT JOIN genres g ON g.id = bg.genre_id
             """;
+
+    private final DatabaseClient client;
 
     @Override
     public Flux<BookDetails> findAllWithAuthorAndGenres() {

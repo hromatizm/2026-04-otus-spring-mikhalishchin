@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import reactor.test.StepVerifier;
 import ru.otus.hw.services.GenreService;
 import ru.otus.hw.services.GenreServiceImpl;
 
@@ -22,22 +23,26 @@ public class GenreServiceTest extends AbstractServiceTest {
     @DisplayName("должен найти список всех жанров")
     void shouldFindAllGenreList() {
         var dbGenres = getDbGenres();
-        var actualGenres = genreService.findAll();
 
-        assertThat(actualGenres)
-                .containsExactlyInAnyOrderElementsOf(dbGenres)
-                .usingRecursiveComparison();
+        StepVerifier.create(genreService.findAll().collectList())
+                .assertNext(actual -> assertThat(actual)
+                        .usingRecursiveFieldByFieldElementComparator()
+                        .containsExactlyInAnyOrderElementsOf(dbGenres))
+                .verifyComplete();
     }
 
     @Test
     @DisplayName("должен найти список жанров по их идентификаторам")
     void shouldFindGenreListByIds() {
         var ids = Set.of(1L, 2L);
-        var dbGenres = getDbGenres();
-        var actualGenres = genreService.findAllByIds(ids);
+        var expected = getDbGenres().stream()
+                .filter(g -> ids.contains(g.id()))
+                .toList();
 
-        assertThat(actualGenres)
-                .containsExactlyInAnyOrderElementsOf(dbGenres.stream().filter(g -> ids.contains(g.getId())).toList())
-                .usingRecursiveComparison();
+        StepVerifier.create(genreService.findAllByIds(ids).collectList())
+                .assertNext(actual -> assertThat(actual)
+                        .usingRecursiveFieldByFieldElementComparator()
+                        .containsExactlyInAnyOrderElementsOf(expected))
+                .verifyComplete();
     }
 }

@@ -1,9 +1,6 @@
 spring:
-  datasource:
-    url: jdbc:h2:mem:testdb
-  jpa:
-    hibernate:
-      ddl-auto: none
+  r2dbc:
+    url: r2dbc:h2:mem:///testdb-${random.uuid};DB_CLOSE_DELAY=-1
   sql:
     init:
       mode: always
