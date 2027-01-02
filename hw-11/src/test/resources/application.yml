@@ -1,0 +1,8 @@
+spring:
+  r2dbc:
+    url: r2dbc:h2:mem:///testdb-${random.uuid};DB_CLOSE_DELAY=-1
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
