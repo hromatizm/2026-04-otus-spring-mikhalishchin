@@ -33,8 +33,8 @@ public class BookRepositoryCustomImpl implements BookRepositoryCustom {
         return client.sql(SELECT_FROM_BOOKS + " ORDER BY b.id")
                 .map((row, meta) -> toRow(row))
                 .all()
-                .collectList()
-                .flatMapMany(rows -> Flux.fromIterable(mapRowsToBookDetails(rows)));
+                .bufferUntilChanged(BookRow::bookId)
+                .flatMapIterable(BookRepositoryCustomImpl::mapRowsToBookDetails);
     }
 
     @Override
